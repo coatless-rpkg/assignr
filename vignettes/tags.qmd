@@ -1,0 +1,148 @@
+---
+title: "Decide who gets what"
+vignette: >
+  %\VignetteIndexEntry{Decide who gets what}
+  %\VignetteEngine{quarto::html}
+  %\VignetteEncoding{UTF-8}
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: "#>"
+---
+
+```{r}
+#| include: false
+library(assignr)
+
+# Build in a temporary folder
+folder = tempfile("homework")
+dir.create(folder)
+knitr::opts_knit$set(root.dir = folder)
+
+# Show a tagged chunk, and what is left of it in the solution
+show_chunk = function(...) {
+  writeLines(c(...), "hw02-main.Rmd")
+  suppressMessages(assignr("hw02-main.Rmd", render_files = FALSE))
+  solution = readLines("hw02/hw02-soln/hw02-soln.Rmd")
+
+  cat("`````markdown\n", paste0(c(...), "\n"), "`````\n\n", sep = "")
+  cat("In the solution:\n\n")
+  cat("`````markdown\n", paste0(solution, "\n"), "`````\n", sep = "")
+}
+```
+
+A tag is a chunk option that says which documents a chunk is in. assignr reads
+tags in two places only: the header of a chunk, and the option lines at its top.
+Your text and code can have words like "solution" in them without any effect.
+
+![](../man/figures/tag-anatomy-light.svg){.diagram style="border: 0; padding: 0; margin: 0.5em 0" fig-alt="The header of a chunk has a language, a tag, and other options. In the solution the tag is gone and the rest of the chunk is the same. For a chunk that starts with asis, the solution has only the text that was in it."}
+
+## The three tags
+
+| Chunk option        | Assignment | Solution | Rubric |
+|:--------------------|:----------:|:--------:|:------:|
+| none                | yes        | yes      | yes    |
+| `directions = TRUE` | yes        | no       | no     |
+| `solution = TRUE`   | no         | yes      | yes    |
+| `rubric = TRUE`     | no         | no       | yes    |
+
+Text outside of chunks is in all three documents. The rubric is only made when a
+homework has a chunk with that tag.
+
+## Ways to write a tag
+
+The first way is in the header of the chunk, next to its other options:
+
+```{r}
+#| echo: false
+#| output: asis
+show_chunk("```{r histogram, solution = TRUE, fig.height = 3}", "hist(commute$miles)", "```")
+```
+
+The second is a line of its own at the top of the chunk. Quarto users will know
+these lines, and they work in R Markdown too:
+
+```{r}
+#| echo: false
+#| output: asis
+show_chunk("```{r}", "#| solution: true", "#| fig-height: 3", "hist(commute$miles)", "```")
+```
+
+`#| solution = TRUE` means the same. Chunks in other languages can have tags as
+well, with the comment sign of that language. In an SQL chunk, for example, that
+is `--| solution: true`. When a comment also needs a sign at its end, as in CSS,
+put the tag in the header.
+
+With `FALSE`, a tag is off. A chunk with `solution = FALSE` has no tag, so it is in
+every document, and students see it.
+
+## Tags for text
+
+To tag text, put it in an `asis` chunk, which has "asis" in the place of the
+language. The documents get the text only, so it can have headings, lists,
+equations, and images like the rest of the homework:
+
+```{r}
+#| echo: false
+#| output: asis
+show_chunk("```{asis, solution = TRUE}", "The *longest* trip is 6.8 miles, by bus.", "```")
+```
+
+A text with a code block in it needs more backticks around the chunk than around
+the block. With the same number, the chunk ends where the block starts, and the
+rest of the text is for everyone:
+
+```{r}
+#| echo: false
+#| output: asis
+show_chunk("````{asis, solution = TRUE}", "This gives the longest trip:", "",
+           "```r", "max(commute$miles)", "```", "````")
+```
+
+assignr stops when it sees that a block ends its chunk. It cannot be sure when the
+block has no language and there are empty lines around it, so look at the
+assignment before you share it.
+
+There is one exception. When an `asis` chunk has another option, which only knitr
+can work out, it stays a chunk:
+
+```{r}
+#| echo: false
+#| output: asis
+show_chunk("```{asis, solution = TRUE, echo = params$term == \"spring\"}",
+           "This spring, the longest trip is 6.8 miles.", "```")
+```
+
+The option `results = "asis"` is something else. A chunk such as
+`{r, results = "asis", solution = TRUE}` is code, and runs in the documents that
+it is in like any other chunk.
+
+## When a tag has a mistake
+
+A tag that is misread could hand an answer to students. So when assignr is not
+sure what you mean, it stops and tells you where to look. Here the tag is
+misspelled:
+
+```{r}
+#| include: false
+writeLines(c("# Exercise 1", "", "```{r, solutions = TRUE}", "max(miles)", "```"),
+           "hw03-main.Rmd")
+```
+
+```{r}
+#| error: true
+assignr("hw03-main.Rmd")
+```
+
+It also stops for
+
+- a tag that is not `TRUE` or `FALSE`, such as `solution = 1`,
+- a chunk that only has the name of a tag, such as `{r solution}`,
+- two tags on one chunk, or a tagged chunk inside another one,
+- a tag that comes after the first line of code, where knitr does not see it,
+- a chunk that is never closed, or that a code block inside it closes too early, and
+- a header that knitr cannot read, for example without its closing brace, on two
+  lines, or after the marker of a list.
+
+The whole homework is checked before anything is written, so the documents of
+your last build are still there.

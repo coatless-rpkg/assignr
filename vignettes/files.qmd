@@ -1,0 +1,171 @@
+---
+title: "Files, folders, and zip files"
+vignette: >
+  %\VignetteIndexEntry{Files, folders, and zip files}
+  %\VignetteEngine{quarto::html}
+  %\VignetteEncoding{UTF-8}
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: "#>"
+---
+
+```{r}
+#| include: false
+library(assignr)
+
+# A folder with the example homework, an image that its solution shows, and a
+# file that has nothing to do with it
+folder = tempfile("homework")
+dir.create(folder)
+example = get_example_filepath("hw01-main.qmd")
+file.copy(file.path(dirname(example), "data"), folder, recursive = TRUE)
+writeLines(
+  c(readLines(example), "", "```{asis, solution = TRUE}", "![](answer.png)", "```"),
+  file.path(folder, "hw01-main.qmd")
+)
+file.create(file.path(folder, c("answer.png", "grades.csv")))
+knitr::opts_knit$set(root.dir = folder)
+```
+
+Most homework comes with other files, such as data and images. The documents need
+them, so assignr copies them along. But the same folder can have files that are
+nobody else's business, such as grades or the key of last year. That is why only
+the files that a document mentions are copied.
+
+![](../man/figures/folder-light.svg){.diagram style="border: 0; padding: 0; margin: 0.5em 0" fig-alt="A homework folder with four files. The data file is mentioned in a question, so it is in the folders of all three documents. The image is mentioned only in the solution, so it is in the folders of the solution and the rubric. The file with grades is not mentioned, so it is in none of them. A message lists the files that were copied and left out."}
+
+## Which files are copied
+
+A file is copied when the document has its path, starting from the folder of the
+homework. All of these count:
+
+```r
+read.csv("data/commute.csv")
+read.csv(file.path("data", "commute.csv"))
+```
+
+```markdown
+![A map of the campus](images/map.png)
+```
+
+Each document is checked by itself, after the chunks that are not for its readers
+are gone. A file that only the solution mentions stays out of the assignment.
+This is the homework from the picture above, as a Quarto file:
+
+```{r}
+list.files(recursive = TRUE)
+assignr("hw01-main.qmd", render_files = FALSE)
+```
+
+## Add other files
+
+A document can also use a file without having its path. This happens when
+
+- code puts the path together, as in `paste0(city, ".csv")`,
+- the file is used by another file, such as data for a script that the homework
+  runs with `source("helpers.R")`, or
+- the extension is left off, as in `\input{macros}`.
+
+Rendering then usually stops, because the file is missing. Code that looks into a
+folder does not stop, though. `list.files("data")` works with the files that it
+finds, even when there are none, so a message names the folder. List such files
+in `include_files`, or the folder that they are in:
+
+```r
+assignr("hw01-main.qmd", include_files = c("macros.tex", "data"))
+```
+
+These go with every document, the assignment included. Use `include_files = "."`
+to copy the whole folder, when nothing in it is private.
+
+A file that only the solution should have needs another way. Mention it in a
+solution chunk, where a comment such as `# needs bootstrap.R` is enough.
+
+## Files that stay behind
+
+Some files are not copied even when a document mentions them, because of their
+names:
+
+- Main files, and what was made from them, such as `hw00-main.Rmd`,
+  `hw00-main.nb.html`, and `hw00-soln.pdf`.
+- For the assignment, documents and code that are named after answers: a
+  solution, answer, key, or rubric, as in `solutions.pdf` or `hw01_answers.R`.
+  The solution does not get documents that are named after a rubric.
+
+A message lists the second kind. Give a file another name if students may have
+it.
+
+Data and images can have such a name for other reasons, like
+`salt-solution.csv`. They are copied when a document mentions them, or when
+`include_files` lists them by name, but do not come along with a folder.
+
+## Homework in several files
+
+The parts of a long homework can be files of their own, which the main file brings
+in with the chunk option `child`, or with `{{{< include >}}}` in Quarto. These parts
+can have tags too. They get the same treatment as the main file, so their
+solutions do not reach students either.
+
+Keep the parts in the folder of the homework, or in a folder inside it. A part
+that comes from somewhere else, such as `../questions/q1.Rmd`, is read as it is.
+If it has tags, assignr stops, because its solutions would stay in.
+
+## Where the documents go
+
+`hw01-main.qmd` is built in a folder `hw01` in your working directory. The name is
+everything before `-main`. Choose another place with `output_dir`:
+
+```r
+assignr("hw01-main.qmd", output_dir = "docs/hw01")
+```
+
+**Building a homework again replaces the folders of its documents.** Changes that
+you made to the files in them are lost, so make changes in the main file. assignr
+only replaces its own folders. When there is already a folder with that name and
+other files in it, it stops.
+
+Each folder has a zip file, such as `hw01-assign.zip`. It holds the same files, and
+unzips to one folder with the name of the document. Use `zip_files = FALSE` to do
+without.
+
+## What is made
+
+By default you get every document as HTML and as PDF. These arguments change that:
+
+| To get                                   | Use                                       |
+|:-----------------------------------------|:------------------------------------------|
+| only HTML                                | `output_format = "html_document"`         |
+| Word files                               | `output_format = "word_document"`         |
+| all formats in the header of the homework | `output_format = "all"`                  |
+| no HTML or PDF, only the `.Rmd` or `.qmd` files | `render_files = FALSE`             |
+| only the solution                        | `assign_file = FALSE, rubric_file = FALSE` |
+
+The names of formats from R Markdown (`"html_document"`) and from Quarto (`"html"`)
+work for both kinds of homework.
+
+PDF files need LaTeX. If you do not have it, `tinytex::install_tinytex()` from the
+tinytex package installs a small version.
+
+## Notes for Quarto
+
+**One HTML file.** Quarto puts the images and styles of an HTML file in a folder
+next to it. The zip file has both. To post the HTML file alone, add this to the
+header of the homework:
+
+```yaml
+format:
+  html:
+    embed-resources: true
+```
+
+**Project settings.** `_quarto.yml` belongs to a whole project, so it is not copied.
+Put the settings that a homework needs in its own header, or use
+`include_files = "_quarto.yml"`. The output stays in the folder of the document,
+also when the project is a website with a folder for its output. Extensions and
+`_brand.yml` are always copied.
+
+**Inline R code.** Quarto runs R when a document has an R chunk. If all of yours
+have a tag, the assignment can end up with inline code such as `` `r knitr::inline_expr("max(miles)")` ``
+but no chunk, and shows the code instead of the number. Add `engine: knitr` to the
+header to prevent that.

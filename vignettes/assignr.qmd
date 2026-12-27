@@ -1,0 +1,137 @@
+---
+title: "Get started with assignr"
+vignette: >
+  %\VignetteIndexEntry{Get started with assignr}
+  %\VignetteEngine{quarto::html}
+  %\VignetteEncoding{UTF-8}
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: "#>"
+---
+
+```{r}
+#| include: false
+# Build in a temporary folder
+knitr::opts_knit$set(root.dir = tempdir())
+
+# Show one exercise of a homework as it is written
+show_exercise = function(file, number) {
+  x = readLines(file, encoding = "UTF-8")
+  start = grep("^## Exercise", x)
+  rows = seq(start[number], c(start, length(x) + 1)[number + 1] - 1)
+  text = trimws(paste(x[rows], collapse = "\n"))
+  cat("````markdown\n", text, "\n````\n", sep = "")
+}
+```
+
+A homework is more than one document. Students get the questions first and the
+solution later, and graders need to know what each part is worth. In separate
+files, these are hard to keep in step.
+
+With assignr there is one file to edit, the **main file**. It has the questions,
+the answers, and the grading notes. A tag on a chunk says who the chunk is for,
+and `assignr()` writes a document for each reader.
+
+![](../man/figures/workflow-light.svg){.diagram style="border: 0; padding: 0; margin: 0.5em 0" fig-alt="A main file with four parts, and the three documents made from it. Text without a tag is in all three. A chunk with directions = TRUE is only in the assignment. A chunk with solution = TRUE is in the solution and the rubric. A chunk with rubric = TRUE is only in the rubric."}
+
+## Try it on an example
+
+The package comes with homework to try this on. Here is the first exercise of
+`hw01-main.qmd`, with a question and all three tags:
+
+```{r}
+library(assignr)
+homework = get_example_filepath("hw01-main.qmd")
+```
+
+```{r}
+#| echo: false
+#| output: asis
+show_exercise(homework, 1)
+```
+
+One call builds the documents. This example skips the HTML and PDF files with
+`render_files = FALSE`, so that it is done right away.
+
+```{r}
+assignr(homework, render_files = FALSE)
+```
+
+There is now a folder `hw01` in your working directory. In it, each document has
+a folder of its own, with the data it needs and a zip file to share:
+
+```{r}
+list.files("hw01", recursive = TRUE)
+```
+
+This is what is left of the exercise in the assignment. The question and the
+place for an answer are there. The answer and the points are not, and the chunk
+no longer has a tag.
+
+```{r}
+#| echo: false
+#| output: asis
+show_exercise("hw01/hw01-assign/hw01-assign.qmd", 1)
+```
+
+The solution has the answer instead:
+
+```{r}
+#| echo: false
+#| output: asis
+show_exercise("hw01/hw01-soln/hw01-soln.qmd", 1)
+```
+
+And the rubric has the answer together with the points:
+
+```{r}
+#| echo: false
+#| output: asis
+show_exercise("hw01/hw01-rubric/hw01-rubric.qmd", 1)
+```
+
+## Write your own
+
+1. Make an R Markdown or Quarto file with a name that ends in `-main`, such as
+   `hw02-main.Rmd` or `hw02-main.qmd`.
+
+2. Write the questions as you always do, and tag the chunks that are not for
+   everyone:
+
+   | You write                               | Tag                 | It goes into                |
+   |:----------------------------------------|:--------------------|:----------------------------|
+   | instructions, or a place for the answer | `directions = TRUE` | the assignment              |
+   | the answer                              | `solution = TRUE`   | the solution and the rubric |
+   | the points                              | `rubric = TRUE`     | the rubric                  |
+
+   To tag text instead of code, put it in an `asis` chunk, like the points in the
+   example above.
+
+3. Build it, from the folder that the file is in:
+
+   ```r
+   assignr("hw02-main.Rmd")
+   ```
+
+This makes a folder `hw02` with the folders `hw02-assign` and `hw02-soln` in it.
+There is also an `hw02-rubric` when the homework has a chunk with that tag. The
+documents are rendered to HTML and PDF. If you have no LaTeX for the PDF files,
+ask for HTML only:
+
+```r
+assignr("hw02-main.Rmd", output_format = "html_document")
+```
+
+Then post `hw02-assign.zip`. **Have a look at the assignment first.** A chunk
+without a tag is in every document, and only you can tell that it is an answer.
+
+When something changes, change the main file and build it again. The new
+documents replace the old ones.
+
+## Read more
+
+- [Decide who gets what](tags.html) has all the ways to tag code and text, and
+  what happens when a tag has a mistake in it.
+- [Files, folders, and zip files](files.html) explains which data and images are
+  copied, and how to choose what is made and where.

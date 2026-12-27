@@ -1,0 +1,37 @@
+/* Logo */
+.hex-left { fill: #e6eef9; }
+.hex-right { fill: #fcefe9; }
+.hex-edge { stroke: #1d2f50; }
+.page { fill: #ffffff; }
+.page-edge { stroke: #1d2f50; }
+.page-fold { fill: #d5e0f0; stroke: #1d2f50; }
+.page-shadow { fill: #1d2f50; fill-opacity: 0.16; }
+.print { stroke: #1d2f50; }
+.print-soft { stroke: #a5b5ce; }
+.rule { stroke: #cfd9e8; }
+.pen { stroke: #d4421c; }
+.word { fill: #1d2f50; }
+.word-pen { stroke: #d4421c; }
+
+/* Drawings */
+.card { fill: #f5f7fb; stroke: #d9e0ec; }
+.sheet { fill: #ffffff; stroke: #b9c6db; }
+.ink { fill: #1d2f50; }
+.muted { fill: #55657f; }
+.filler { fill: #d5deec; }
+.arrow { stroke: #55657f; }
+.shared-tint { fill: #edf1f8; }
+.shared-line { stroke: #6d80a0; }
+.shared-dot { fill: #6d80a0; }
+.directions-tint { fill: #e8f0fc; }
+.directions-line { stroke: #1f6bd0; }
+.directions-dot { fill: #1f6bd0; }
+.directions-text { fill: #1a5bb3; }
+.solution-tint { fill: #fdeee8; }
+.solution-line { stroke: #d4421c; }
+.solution-dot { fill: #d4421c; }
+.solution-text { fill: #b23312; }
+.rubric-tint { fill: #e1f4f0; }
+.rubric-line { stroke: #00856f; }
+.rubric-dot { fill: #00856f; }
+.rubric-text { fill: #00705e; }

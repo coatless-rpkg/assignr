@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 520" role="img" aria-labelledby="title desc">
+  <style>
+    .card { fill: #141d2e; stroke: #2a3852; }
+    .sheet { fill: #1c2840; stroke: #3d5076; }
+    .ink { fill: #e8eef8; }
+    .muted { fill: #a3b3ce; }
+    .filler { fill: #3a4a69; }
+    .shared-tint { fill: #27354f; }
+    .shared-line { stroke: #7f92b5; }
+    .shared-dot { fill: #7f92b5; }
+    .directions-tint { fill: #1d3558; }
+    .directions-line { stroke: #4f97ec; }
+    .directions-dot { fill: #4f97ec; }
+    .directions-text { fill: #8bbcf7; }
+    .solution-tint { fill: #40262d; }
+    .solution-line { stroke: #f0704a; }
+    .solution-dot { fill: #f0704a; }
+    .solution-text { fill: #ff9d7e; }
+    .rubric-tint { fill: #143c3b; }
+    .rubric-line { stroke: #17a88c; }
+    .rubric-dot { fill: #17a88c; }
+    .rubric-text { fill: #4fd3b9; }
+    /* Text in the drawings. The sizes are for a drawing that is 880 units wide. */
+    svg { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 16px; }
+    .heading { font-size: 20px; font-weight: 650; }
+    .strong { font-weight: 650; }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+  </style>
+  <title id="title">One main file becomes an assignment, a solution, and a rubric</title>
+  <desc id="desc">Text without a tag is in all three documents. A chunk with directions = TRUE is only in the assignment. A chunk with solution = TRUE is in the solution and the rubric. A chunk with rubric = TRUE is only in the rubric.</desc>
+  <defs>
+    <!-- The blocks of the finished documents -->
+    <g id="question">
+      <rect class="shared-tint" width="136" height="64" rx="4"/>
+      <rect class="shared-dot" width="5" height="64" rx="2.5"/>
+      <text class="ink strong" x="16" y="25">Exercise 1</text>
+      <rect class="filler" x="16" y="36" width="106" height="6" rx="3"/>
+      <rect class="filler" x="16" y="48" width="70" height="6" rx="3"/>
+    </g>
+    <g id="directions">
+      <rect class="directions-tint" width="136" height="80" rx="4"/>
+      <rect class="directions-dot" width="5" height="80" rx="2.5"/>
+      <text class="ink code" x="16" y="45"># Your code</text>
+    </g>
+    <g id="solution">
+      <rect class="solution-tint" width="136" height="80" rx="4"/>
+      <rect class="solution-dot" width="5" height="80" rx="2.5"/>
+      <text class="ink code" x="16" y="33">max(miles)</text>
+      <text class="muted code" x="16" y="59">[1] 6.8</text>
+    </g>
+    <g id="rubric">
+      <rect class="rubric-tint" width="136" height="80" rx="4"/>
+      <rect class="rubric-dot" width="5" height="80" rx="2.5"/>
+      <text class="ink" x="16" y="33"><tspan class="strong">1 point</tspan></text>
+      <text class="ink" x="16" y="57">for max()</text>
+    </g>
+  </defs>
+
+  <rect class="card" x="1" y="1" width="878" height="518" rx="16" stroke-width="2"/>
+
+  <text class="heading ink" x="28" y="44">You write one file</text>
+  <text class="heading ink" x="362" y="44"><tspan class="code">assignr()</tspan> builds the rest</text>
+
+  <!-- The pages -->
+  <g class="sheet" stroke-width="1.5">
+    <rect x="28" y="64" width="290" height="402" rx="8"/>
+    <rect x="362" y="64" width="152" height="402" rx="8"/>
+    <rect x="530" y="64" width="152" height="402" rx="8"/>
+    <rect x="698" y="64" width="152" height="402" rx="8"/>
+  </g>
+  <g class="ink">
+    <text class="strong" x="40" y="91">hw01-main.Rmd</text>
+    <text class="strong" x="374" y="91">hw01-assign</text>
+    <text class="strong" x="542" y="91">hw01-soln</text>
+    <text class="strong" x="710" y="91">hw01-rubric</text>
+  </g>
+
+  <!-- Where each block goes. A line is dashed where it passes a document by. -->
+  <g fill="none" stroke-width="2.5">
+    <path class="shared-line" d="M308,138 H706"/>
+    <path class="directions-line" d="M308,222 H370"/>
+    <path class="solution-line" d="M308,314 H362 M514,314 H706"/>
+    <path class="solution-line" d="M362,314 H514" stroke-dasharray="2 7" stroke-linecap="round"/>
+    <path class="rubric-line" d="M308,406 H362 M514,406 H530 M682,406 H706"/>
+    <path class="rubric-line" d="M362,406 H514 M530,406 H682" stroke-dasharray="2 7" stroke-linecap="round"/>
+  </g>
+
+  <!-- The main file -->
+  <g>
+    <rect class="shared-tint" x="38" y="106" width="270" height="64" rx="4"/>
+    <rect class="shared-dot" x="38" y="106" width="5" height="64" rx="2.5"/>
+    <text class="ink code strong" x="54" y="131">## Exercise 1</text>
+    <text class="muted" x="298" y="131" text-anchor="end">no tag</text>
+    <text class="ink code" x="54" y="155">Find the longest trip.</text>
+
+    <rect class="directions-tint" x="38" y="182" width="270" height="80" rx="4"/>
+    <rect class="directions-dot" x="38" y="182" width="5" height="80" rx="2.5"/>
+    <text class="ink code" x="54" y="205" textLength="241">```{r, <tspan class="directions-text strong">directions = TRUE</tspan>}</text>
+    <text class="ink code" x="54" y="228"># Your code</text>
+    <text class="ink code" x="54" y="251">```</text>
+
+    <rect class="solution-tint" x="38" y="274" width="270" height="80" rx="4"/>
+    <rect class="solution-dot" x="38" y="274" width="5" height="80" rx="2.5"/>
+    <text class="ink code" x="54" y="297" textLength="222">```{r, <tspan class="solution-text strong">solution = TRUE</tspan>}</text>
+    <text class="ink code" x="54" y="320">max(miles)</text>
+    <text class="ink code" x="54" y="343">```</text>
+
+    <rect class="rubric-tint" x="38" y="366" width="270" height="80" rx="4"/>
+    <rect class="rubric-dot" x="38" y="366" width="5" height="80" rx="2.5"/>
+    <text class="ink code" x="54" y="389" textLength="231">```{asis, <tspan class="rubric-text strong">rubric = TRUE</tspan>}</text>
+    <text class="ink code" x="54" y="412">**1 point** for max()</text>
+    <text class="ink code" x="54" y="435">```</text>
+  </g>
+
+  <!-- The documents -->
+  <use href="#question" x="370" y="106"/>
+  <use href="#question" x="538" y="106"/>
+  <use href="#question" x="706" y="106"/>
+  <use href="#directions" x="370" y="182"/>
+  <use href="#solution" x="538" y="274"/>
+  <use href="#solution" x="706" y="274"/>
+  <use href="#rubric" x="706" y="366"/>
+
+  <g class="muted" text-anchor="middle">
+    <text x="438" y="355">Students do not</text>
+    <text x="438" y="376">get these two</text>
+  </g>
+
+  <!-- Who gets it -->
+  <g class="muted" text-anchor="middle">
+    <text x="173" y="494">R Markdown or Quarto</text>
+    <text x="438" y="494">for students</text>
+    <text x="606" y="494">to share later</text>
+    <text x="774" y="494">for graders</text>
+  </g>
+</svg>

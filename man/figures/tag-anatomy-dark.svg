@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 448" role="img" aria-labelledby="title desc">
+  <style>
+    .card { fill: #141d2e; stroke: #2a3852; }
+    .sheet { fill: #1c2840; stroke: #3d5076; }
+    .ink { fill: #e8eef8; }
+    .muted { fill: #a3b3ce; }
+    .arrow { stroke: #a3b3ce; }
+    .solution-tint { fill: #40262d; }
+    .solution-line { stroke: #f0704a; }
+    .solution-dot { fill: #f0704a; }
+    .solution-text { fill: #ff9d7e; }
+    /* Text in the drawings. The sizes are for a drawing that is 880 units wide. */
+    svg { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 16px; }
+    .heading { font-size: 20px; font-weight: 650; }
+    .strong { font-weight: 650; }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+  </style>
+  <title id="title">The parts of a tagged chunk, and what assignr writes</title>
+  <desc id="desc">The header of a chunk has a language, a tag, and other options. The tag decides which documents the chunk is in, and is removed from all of them. The other options stay. For a chunk with the asis engine, the documents get only the text inside it.</desc>
+
+  <rect class="card" x="1" y="1" width="878" height="446" rx="16" stroke-width="2"/>
+  <text class="heading ink" x="28" y="44">What you write</text>
+  <text class="heading ink" x="530" y="44">What the solution gets</text>
+
+  <!-- A chunk of code -->
+  <g text-anchor="middle">
+    <text class="muted" x="99" y="86">language</text>
+    <text class="solution-text strong" x="191" y="86">tag</text>
+    <text class="muted" x="354" y="86">other options</text>
+  </g>
+  <g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path class="arrow" d="M99,95 V120"/>
+    <path class="solution-line" stroke-width="2.5" d="M116,122 V108 H266 V122 M191,95 V108"/>
+    <path class="arrow" d="M294,122 V108 H414 V122 M354,95 V108"/>
+  </g>
+  <rect class="solution-tint" x="28" y="126" width="426" height="104" rx="6"/>
+  <rect class="solution-dot" x="28" y="126" width="6" height="104" rx="3"/>
+  <g class="ink code">
+    <text x="50" y="154" textLength="379">```{r, <tspan class="solution-text strong">solution = TRUE</tspan>, echo = FALSE}</text>
+    <text x="50" y="183">hist(commute$miles)</text>
+    <text x="50" y="212">```</text>
+  </g>
+
+  <text class="muted" x="28" y="256">Or on a line of its own: <tspan class="code">#| solution: true</tspan></text>
+
+  <!-- A chunk of text -->
+  <rect class="solution-tint" x="28" y="290" width="426" height="104" rx="6"/>
+  <rect class="solution-dot" x="28" y="290" width="6" height="104" rx="3"/>
+  <g class="ink code">
+    <text x="50" y="318" textLength="266">```{asis, <tspan class="solution-text strong">solution = TRUE</tspan>}</text>
+    <text x="50" y="347">Most trips are **short**.</text>
+    <text x="50" y="376">```</text>
+  </g>
+
+  <g class="arrow" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M472,178 H510 M500,168 L510,178 L500,188"/>
+    <path d="M472,342 H510 M500,332 L510,342 L500,352"/>
+  </g>
+
+  <!-- What is left of them -->
+  <rect class="sheet" x="530" y="126" width="322" height="104" rx="6" stroke-width="1.5"/>
+  <g class="ink code">
+    <text x="548" y="154" textLength="205">```{r, echo = FALSE}</text>
+    <text x="548" y="183">hist(commute$miles)</text>
+    <text x="548" y="212">```</text>
+  </g>
+  <text class="muted" x="530" y="256">The tag is gone. The rest stays.</text>
+
+  <rect class="sheet" x="530" y="290" width="322" height="104" rx="6" stroke-width="1.5"/>
+  <text class="ink code" x="548" y="347">Most trips are **short**.</text>
+  <text class="muted" x="530" y="420">asis is for text, so only the text is left.</text>
+</svg>

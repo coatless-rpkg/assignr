@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-labelledby="title">
+  <title id="title">assignr</title>
+  <style>
+    .blank { fill: #1d2f50; }
+    .answered { fill: #d4421c; }
+    /* Browser tabs follow the system, not the switch on the site */
+    @media (prefers-color-scheme: dark) {
+      .blank { fill: #7d9ac9; }
+      .answered { fill: #f0643f; }
+    }
+  </style>
+  <path class="blank" d="M278,13 L240,132 L300,244 L240,356 L300,468 L268,582 L40,450 V150 Z"/>
+  <path class="answered" d="M326,15 L290,132 L350,244 L290,356 L350,468 L318,590 L560,450 V150 Z"/>
+  <g fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="44" d="M106,254 H198 M106,346 H198"/>
+    <path stroke-width="56" d="M392,318 l38,42 l68,-128"/>
+  </g>
+</svg>

@@ -1,0 +1,5 @@
+/* Text in the drawings. The sizes are for a drawing that is 880 units wide. */
+svg { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 16px; }
+.heading { font-size: 20px; font-weight: 650; }
+.strong { font-weight: 650; }
+.code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }

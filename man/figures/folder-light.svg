@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 588" role="img" aria-labelledby="title desc">
+  <style>
+    .card { fill: #f5f7fb; stroke: #d9e0ec; }
+    .sheet { fill: #ffffff; stroke: #b9c6db; }
+    .ink { fill: #1d2f50; }
+    .muted { fill: #55657f; }
+    .shared-tint { fill: #edf1f8; }
+    .shared-line { stroke: #6d80a0; }
+    .shared-dot { fill: #6d80a0; }
+    .solution-tint { fill: #fdeee8; }
+    .solution-line { stroke: #d4421c; }
+    .solution-dot { fill: #d4421c; }
+    /* Text in the drawings. The sizes are for a drawing that is 880 units wide. */
+    svg { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 16px; }
+    .heading { font-size: 20px; font-weight: 650; }
+    .strong { font-weight: 650; }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+  </style>
+  <title id="title">Which files go into the folder of each document</title>
+  <desc id="desc">The data file is mentioned in a question, so it is in all three folders. The image is mentioned only in the solution, so it is in the folders of the solution and the rubric. The file with grades is not mentioned, so it is in none of them.</desc>
+  <defs>
+    <g id="document">
+      <rect class="shared-tint" width="136" height="64" rx="4"/>
+      <rect class="shared-dot" width="5" height="64" rx="2.5"/>
+      <text class="ink" x="16" y="27">.Rmd</text>
+      <text class="ink" x="16" y="50">.html and .pdf</text>
+    </g>
+    <g id="data">
+      <rect class="shared-tint" width="136" height="64" rx="4"/>
+      <rect class="shared-dot" width="5" height="64" rx="2.5"/>
+      <text class="ink" x="16" y="27">data/</text>
+      <text class="ink" x="16" y="50">commute.csv</text>
+    </g>
+    <g id="image">
+      <rect class="solution-tint" width="136" height="64" rx="4"/>
+      <rect class="solution-dot" width="5" height="64" rx="2.5"/>
+      <text class="ink" x="16" y="38">answer.png</text>
+    </g>
+  </defs>
+
+  <rect class="card" x="1" y="1" width="878" height="586" rx="16" stroke-width="2"/>
+  <text class="heading ink" x="28" y="44">Your homework folder</text>
+  <text class="heading ink" x="362" y="44">A folder and a zip file for each document</text>
+
+  <g class="sheet" stroke-width="1.5">
+    <rect x="28" y="64" width="290" height="360" rx="8"/>
+    <rect x="362" y="64" width="152" height="360" rx="8"/>
+    <rect x="530" y="64" width="152" height="360" rx="8"/>
+    <rect x="698" y="64" width="152" height="360" rx="8"/>
+  </g>
+  <g class="ink">
+    <text class="strong" x="40" y="91">homework</text>
+    <text class="strong" x="374" y="91">hw01-assign</text>
+    <text class="strong" x="542" y="91">hw01-soln</text>
+    <text class="strong" x="710" y="91">hw01-rubric</text>
+  </g>
+
+  <g fill="none" stroke-width="2.5">
+    <path class="shared-line" d="M308,138 H706 M308,216 H706"/>
+    <path class="solution-line" d="M308,294 H362 M514,294 H706"/>
+    <path class="solution-line" d="M362,294 H514" stroke-dasharray="2 7" stroke-linecap="round"/>
+  </g>
+
+  <g>
+    <rect class="shared-tint" x="38" y="106" width="270" height="64" rx="4"/>
+    <rect class="shared-dot" x="38" y="106" width="5" height="64" rx="2.5"/>
+    <text class="ink strong" x="54" y="133">hw01-main.Rmd</text>
+    <text class="muted" x="54" y="156">the file you write</text>
+
+    <rect class="shared-tint" x="38" y="184" width="270" height="64" rx="4"/>
+    <rect class="shared-dot" x="38" y="184" width="5" height="64" rx="2.5"/>
+    <text class="ink strong" x="54" y="211">data/commute.csv</text>
+    <text class="muted" x="54" y="234">mentioned in a question</text>
+
+    <rect class="solution-tint" x="38" y="262" width="270" height="64" rx="4"/>
+    <rect class="solution-dot" x="38" y="262" width="5" height="64" rx="2.5"/>
+    <text class="ink strong" x="54" y="289">answer.png</text>
+    <text class="muted" x="54" y="312">mentioned only in the solution</text>
+
+    <rect x="38.75" y="340.75" width="268.5" height="62.5" rx="4" class="shared-line" fill="none" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <text class="ink strong" x="54" y="367">grades.csv</text>
+    <text class="muted" x="54" y="390">not mentioned, so it stays here</text>
+  </g>
+
+  <use href="#document" x="370" y="106"/>
+  <use href="#document" x="538" y="106"/>
+  <use href="#document" x="706" y="106"/>
+  <use href="#data" x="370" y="184"/>
+  <use href="#data" x="538" y="184"/>
+  <use href="#data" x="706" y="184"/>
+  <use href="#image" x="538" y="262"/>
+  <use href="#image" x="706" y="262"/>
+
+  <!-- The message -->
+  <text class="muted" x="28" y="462">A message says what happened to each file:</text>
+  <rect class="sheet" x="28" y="476" width="822" height="84" rx="8" stroke-width="1.5"/>
+  <g class="ink code">
+    <text x="44" y="502">Building hw01-assign</text>
+    <text x="63" y="525">Copied: data/commute.csv</text>
+    <text x="63" y="548">Left out: answer.png, grades.csv. Use `include_files` to add files.</text>
+  </g>
+</svg>

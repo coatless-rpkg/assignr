@@ -1,228 +1,90 @@
-
-#' @importFrom stringr str_which
-detect_positions = function(x, value) {
-  stringr::str_which(x, value)
-}
-
-find_matching_regions = function(x, value, chunk_lines) {
-  # find start of chunks that contain value
-  indices_start = detect_positions(x, value)
-
-  # find the chunk end
-  indices_end = chunk_lines[which(chunk_lines %in% indices_start) + 1]
-
-  # Kill the process if it is not formatted correctly.
-  if(length(indices_end) >= 1 && any(x[indices_end] != "```")) {
-    stop("Code chunks not found at the end of code chunk on lines:",
-         paste0(which(x[indices_end] != ""), collapse=","))
-  }
-
-  # Return as a list
-  list("indices_start" = indices_start,
-       "indices_end"   = indices_end)
-}
-
-# Flatten regions into a numeric vector
-condense_regions = function(regions) {
-  c(regions$indices_start, regions$indices_end)
-}
-
-#' @importFrom purrr map2 flatten_int
-chunk_line_ranges = function(regions) {
-  # Get line indices from the start to the end (e.g. the range)
-  flatten_int(map2(regions$indices_start, regions$indices_end, ~ seq(.x, .y)))
-}
-
-
-removal_indices = function(x, value, chunk_lines) {
-  # Obtain the starting and ending indexes for a value
-  regions = find_matching_regions(x, value, chunk_lines)
-
-  # Generate the range from start to end
-  chunk_line_ranges(regions)
-}
-
-
-#' @importFrom rmarkdown render
-#' @importFrom utils zip
-generate_hw_pkg = function(x,
-                           remove_indexes,
-                           name,
-                           type,
-                           output_dir = paste0(name, "-", type),
-                           output_format = c("html_document", "pdf_document"),
-                           render_files = TRUE,
-                           zip_files = TRUE,
-                           hw_directory = '',
-                           file_dependencies = character(0)) {
-
-  if (length(remove_indexes) > 0) {
-    # create assignment output lines
-    x = x[-remove_indexes]
-  }
-
-  output_name = paste0(name, "-", type)
-  output_path = file.path(output_dir, output_name)
-
-  # Remove the output directory
-  if (dir.exists(output_path)) {
-    unlink(output_path, recursive = TRUE)
-  }
-
-  # Make the directory
-  dir.create(output_path, recursive = TRUE)
-
-  # Fill directory
-  if(length(file_dependencies) >= 1) {
-
-    # Create any required directories for the copy
-    for(dir_dependent in unique(dirname(file_dependencies))) {
-      dir.create(file.path(output_path, dir_dependent),
-                 showWarnings = FALSE, recursive = TRUE)
-    }
-
-    # Perform a vectorized copy to the appropriate directory
-    file.copy(file.path(hw_directory, file_dependencies),
-              file.path(output_path, file_dependencies))
-  }
-
-  # Name of Rmd file to build
-  rmd_material_name = file.path(output_path,
-                                paste0(output_name, ".Rmd"))
-
-  message("Building ", output_name, " files")
-
-  # write to .Rmd, then render as html and pdf
-  writeLines(x, rmd_material_name)
-
-  if (render_files) {
-    rmarkdown::render(
-      rmd_material_name,
-      encoding = "UTF-8",
-      envir = new.env(),
-      output_format = output_format,
-      quiet = TRUE
-    )
-  }
-
-  if (zip_files) {
-    message("Creating a zip file for ", output_name)
-
-    # Zip file together in the output directory
-    zip(file.path(output_path, output_name),
-        list.files(output_path, full.names = TRUE),
-        flags = "-r9XqT") # suppress zip information
-  }
-}
-
-
-extract_hw_name = function(x) {
-  stringr::str_replace(basename(x),
-                       "-.*", "")
-
-}
-
-hw_dir_dependencies = function(hw_directory) {
-  # Move to where the file might be found
-  old_wd = setwd(file.path(hw_directory))
-
-  # Determine all files and directories within the homework directory
-  main_dir_files = list.files(path = ".", full.names = TRUE, recursive = TRUE)
-
-  # Avoid retrieving any file matching our exclusion list
-  hw_dependencies = grep(main_dir_files, pattern = '-(main|assign|sol)',
-                         invert = TRUE, value = TRUE)
-
-  # Return to original working directory
-  setwd(old_wd)
-
-  # Release files
-  hw_dependencies
-}
-
-#' Retrieve example file path
+#' Build the documents for a homework
 #'
-#' Obtains the file path for the example Rmd in the package.
-#' @param x A `character` containing the name of the example Rmd.
+#' Write a homework once, with its solutions and grading notes in the same file.
+#' `assignr()` turns that file into the documents that students and graders get,
+#' renders them, and packs each one in a zip file with the data and images it
+#' needs.
 #'
-#' @return File path to the example file that ships with the package.
-#' @details
-#' The following example files ship with the package:
-#' - hw00-main.Rmd
+#' @param file The homework: an R Markdown or Quarto file with a name that ends
+#'   in `-main.Rmd` or `-main.qmd`.
+#' @param output_dir The folder to write to. The default is a folder in the
+#'   working directory with the name of the homework, so `hw00-main.Rmd` is
+#'   written to `hw00`.
+#' @param output_format The formats to render. Either kind of homework takes the
+#'   names from R Markdown (`"html_document"`) and from Quarto (`"html"`). R
+#'   Markdown homework takes any `output_format` of [rmarkdown::render()].
+#' @param assign_file,soln_file,rubric_file Whether to build the assignment, the
+#'   solution, and the rubric. A rubric is only built when a chunk has the
+#'   `rubric` tag.
+#' @param zip_files Whether to add a zip file to each folder.
+#' @param render_files Whether to render the documents. With `FALSE`, only the
+#'   `.Rmd` or `.qmd` files are written, which is much faster.
+#' @param include_files Files and folders to copy into every document's folder,
+#'   even though the document does not mention them, as paths from the folder of
+#'   the homework. With `"."`, the whole folder is copied. Files that are named
+#'   after answers have to be listed one by one.
+#'
+#' @returns The path of the folder for each document, invisibly, as a character
+#'   vector with the names `assign`, `soln`, and `rubric`.
+#'
+#' @section Tags:
+#' A tag is a chunk option that decides which documents a chunk is in. Text
+#' outside of chunks is in all of them.
+#'
+#' | **Chunk option**    | **Assignment** | **Solution** | **Rubric** |
+#' |:--------------------|:--------------:|:------------:|:----------:|
+#' | none                | yes            | yes          | yes        |
+#' | `directions = TRUE` | yes            | no           | no         |
+#' | `solution = TRUE`   | no             | yes          | yes        |
+#' | `rubric = TRUE`     | no             | no           | yes        |
+#'
+#' Tags work in the chunk header, as in `{r, solution = TRUE}`, and on a line of
+#' their own at the top of a chunk, as in `#| solution: true`. To tag text
+#' instead of code, put it in a chunk with the `asis` engine, such as
+#' `{asis, solution = TRUE}`. The documents get the text without the chunk
+#' around it.
+#'
+#' No document keeps the tags themselves. A tag that is misspelled, or is not
+#' `TRUE` or `FALSE`, stops the build with its line number.
+#'
+#' @section Files:
+#' Each document gets a folder of its own inside `output_dir`, such as
+#' `hw00-assign`, `hw00-soln`, and `hw00-rubric`. **Building a homework again
+#' replaces these folders**, so make changes in the main file and not in them.
+#'
+#' Data, images, and other files are copied into the folder of a document when
+#' that document mentions their path, as in `read.csv("data/fuel.csv")`. A file
+#' that only the solution mentions does not reach students. A message lists what
+#' was copied and what was left out, and `include_files` adds files that are not
+#' mentioned.
+#'
+#' The name of a file counts too. Main files, and what is made from them, are
+#' never copied. Documents and code with a name such as `solutions.pdf` or
+#' `answers.R` are never copied into the assignment.
+#'
+#' Child documents (`.Rmd`, `.qmd`, `.md`, and `.txt` files) can have tags too,
+#' and get the same treatment as the main file. They have to be in the folder of
+#' the homework, or in a folder inside it.
+#'
+#' @seealso [get_example_filepath()] for homework to try this on.
 #' @export
 #' @examples
-#' get_example_filepath("hw00-main.Rmd")
-get_example_filepath = function(x) {
-  fp_example = system.file( "example_rmd" , x , package = "assignr")
-
-  if(!file.exists(fp_example)) {
-    stop("Not a valid file path for an example Rmd.")
-  }
-
-  fp_example
-}
-
-
-#' Create Homework and Assignment Materials
+#' homework = get_example_filepath("hw00-main.Rmd")
+#' output = file.path(tempdir(), "hw00")
 #'
-#' Transforms an RMarkdown file into two separate files: `filename-assign`
-#' and `filename-solutions`
+#' # Write the assignment and the solution, without rendering them
+#' assignr(homework, output, render_files = FALSE)
+#' list.files(output, recursive = TRUE)
 #'
-#' @param file          Input `.Rmd` file with `-main.Rmd` in the filename.
-#' @param output_dir    Output directory. Defaults to name of prefix of filename.
-#' @param output_format Output file type.  Any [rmarkdown::render()] output
-#'                      format should work.
-#'                      Defaults to generating both an HTML and PDF output with
-#'                      `c("html_document", "pdf_document")`.
-#' @param soln_file     Generate Solution Material. Default is `TRUE`.
-#' @param assign_file   Generate Student Assignment Material. Default is `TRUE`.
-#' @param zip_files     Create a zip file containing the relevant materials.
-#'                      Default is `TRUE`.
-#' @param render_files  Create HTML and PDF output for each Rmd file.
-#'                      Default is `TRUE`.
-#' @export
-#' @return The function will generate assignment files for students and
-#' solution keys for instructors.
+#' # This is what students get
+#' writeLines(readLines(file.path(output, "hw00-assign", "hw00-assign.Rmd")))
 #'
-#' @details
-#' The `file` parameter _must_ have the suffix `-main.Rmd`. The reason for
-#' requiring this naming scheme is all work should be done in the "main"
-#' document. By enforcing the naming requirement, we are prevent work from
-#' being overridden.
-#'
-#' @section Folder structure:
-#' If `output_dir` is specified, then it will be used as the parent
-#' for two folders: `*-assign` and `*-sol`, where `*` is given by the part
-#' preceeding `-main.Rmd`. Inside the folders, there will be `html`, `pdf`,
-#' and `Rmd` documents alongside a `zip` a folder containing all of the
-#' documents.
-#'
-#' @examples
-#' # Obtain an example file
-#' hw00_file = get_example_filepath("hw00-main.Rmd")
-#'
-#' if(interactive()) {
-#'     file.show(hw00_file)
-#' }
-#'
-#' # Generate both PDF and HTML outputs for assign and solution.
-#' assignr(hw00_file, "test")
-#'
-#' # Generate only the assignment
-#' assignr(hw00_file, "assignment-set", soln_file = FALSE)
-#'
-#' # Generate only the solution
-#' assignr(hw00_file, "solution-set", assign_file = FALSE)
-#'
-#' # Create only HTML documents for both assignment and solution files.
-#' assignr(hw00_file, "test-html", output_format = "html_document")
+#' @examplesIf rmarkdown::pandoc_available("1.12.3")
+#' # Render the assignment as HTML only
+#' assignr(homework, output, "html_document", soln_file = FALSE)
 #'
 #' \dontshow{
-#' # Clean up generated directories
-#' unlink("test", recursive = TRUE)
-#' unlink("assignment-set", recursive = TRUE)
-#' unlink("solution-set", recursive = TRUE)
-#' unlink("test-html", recursive = TRUE)
+#' unlink(output, recursive = TRUE)
 #' }
 assignr = function(file,
                    output_dir = NULL,
@@ -230,84 +92,174 @@ assignr = function(file,
                    assign_file = TRUE,
                    soln_file = TRUE,
                    zip_files = TRUE,
-                   render_files = TRUE) {
+                   render_files = TRUE,
+                   rubric_file = TRUE,
+                   include_files = NULL) {
 
-  # Minimal conditions for processing.
-  if (length(file) != 1) {
-    stop("Only one file may be processed at time.")
-  } else if (!grep( "-main.Rmd$", file)) {
-    stop("Supplied file must have -main.Rmd")
-  }
-
-  # Retrieve value before -main.Rmd
-  hw_name = extract_hw_name(file)
-
-  # Obtain location of the homework directory
-  hw_directory = dirname(file)
-
-  # Extract a local file structure
-  hw_dependency_files = hw_dir_dependencies(hw_directory)
-
-  # Begin processing chunks
-  input_lines = readLines(file)
-
-  chunk_tick_lines = detect_positions(input_lines,  "```")
-
-  solution_indexes  = removal_indices(
-    input_lines,
-    "solution[[:space:]]?=[[:space:]]?[tT]?[rR]?[uU]?[eE]?",
-    chunk_tick_lines
-  )
-
-  direction_regions = find_matching_regions(
-    input_lines,
-    "directions[[:space:]]?=[[:space:]]?[Tt]?[rR]?[uU]?[eE]?",
-    chunk_tick_lines
-  )
-
-  # Retains direction text
-  direction_chunk_indices = condense_regions(direction_regions)
-
-  # Deletes direction text
-  direction_regions_range = chunk_line_ranges(direction_regions)
-
-
-  asis_indexes = condense_regions(find_matching_regions(input_lines,
-                                                        "asis",
-                                                        chunk_tick_lines))
-
+  # Read and check everything first, so that a mistake leaves the output of an
+  # earlier build as it was
+  homework = read_homework(file)
   if (is.null(output_dir)) {
-    output_dir = hw_name
+    output_dir = homework$name
+  }
+  if (!is.character(output_dir) || length(output_dir) != 1 || output_dir %in% c("", NA)) {
+    stop("`output_dir` must be the path of one folder.", call. = FALSE)
   }
 
-  if (assign_file) {
-    generate_hw_pkg(
-      x = input_lines,
-      remove_indexes = c(solution_indexes, direction_chunk_indices),
-      name = hw_name,
-      type = "assign",
-      output_dir = output_dir,
-      output_format = output_format,
-      render_files = render_files,
-      zip_files = zip_files,
-      hw_directory = hw_directory,
-      file_dependencies = hw_dependency_files
+  types = c(
+    if (assign_file) "assign",
+    if (soln_file) "soln",
+    if (rubric_file) "rubric"
+  )
+  include = included_files(include_files, homework$dir)
+  documents = lapply(types, prepare_document, homework = homework, include = include)
+  names(documents) = types
+  if (!has_rubric(documents$rubric$chunks)) {
+    documents$rubric = NULL
+  }
+
+  types = names(documents)
+  folders = file.path(output_dir, sprintf("%s-%s", homework$name, types))
+  names(folders) = types
+  check_folders(folders, homework)
+
+  if (render_files) {
+    output_format = format_names(output_format, homework$extension)
+    check_renderer(homework$extension)
+  }
+
+  for (type in types) {
+    message("Building ", basename(folders[[type]]))
+    report_files(documents[[type]], type)
+    document_file = write_document(documents[[type]], folders[[type]], homework)
+
+    if (render_files) {
+      render_document(document_file, output_format)
+    }
+    if (zip_files) {
+      zip_folder(folders[[type]])
+    }
+  }
+
+  invisible(folders)
+}
+
+# Read a main file and find its chunks
+read_homework = function(file) {
+  if (!is.character(file) || length(file) != 1 || is.na(file)) {
+    stop("`file` must be the path of one file.", call. = FALSE)
+  }
+
+  source = basename(file)
+  if (!grepl(main_file, source, ignore.case = TRUE)) {
+    stop("`file` must be named like hw00-main.Rmd or hw00-main.qmd, not ",
+         source, ".", call. = FALSE)
+  }
+  if (!file.exists(file)) {
+    stop("`file`: there is no file ", file, ".", call. = FALSE)
+  }
+
+  lines = read_text(file, source)
+  list(
+    source = source,
+    name = sub(main_file, "\\1", source, ignore.case = TRUE),
+    extension = sub(main_file, "\\2", source, ignore.case = TRUE),
+    dir = dirname(file),
+    lines = lines,
+    chunks = find_chunks(lines, source)
+  )
+}
+
+# The folders are replaced, so there may be nothing in them but an earlier build
+check_folders = function(folders, homework) {
+  home = paste0(normalizePath(homework$dir, "/"), "/")
+  for (folder in folders[file.exists(folders)]) {
+    if (!dir.exists(folder)) {
+      stop("`output_dir`: ", folder, " is a file, and building would delete it. ",
+           "Move it to another folder first.", call. = FALSE)
+    }
+    if (startsWith(home, paste0(normalizePath(folder, "/"), "/"))) {
+      stop("`output_dir`: replacing ", folder, " would delete the folder that ",
+           "holds ", homework$source, ".", call. = FALSE)
+    }
+
+    files = list.files(folder, all.files = TRUE, no.. = TRUE)
+    built = paste0(basename(folder), c(".rmd", ".qmd", ".zip"))
+    if (length(files) > 0 && !any(tolower(files) %in% tolower(built))) {
+      stop("`output_dir`: ", folder, " has files that are not from an earlier ",
+           "build, and building would delete them. Move them to another folder ",
+           "first.", call. = FALSE)
+    }
+  }
+}
+
+# Work out the lines of a document and the files that go with it
+prepare_document = function(type, homework, include) {
+  lines = build_document(homework$lines, homework$chunks, type)
+  files = collect_files(lines, type, homework$dir, homework$extension, include)
+  files$chunks = c(homework$chunks, files$chunks)
+  c(list(lines = lines), files)
+}
+
+# Write a document and its files to a new folder. Returns the document's path. The
+# document goes first, because it marks the folder as one that can be replaced.
+write_document = function(document, folder, homework) {
+  if (unlink(folder, recursive = TRUE) != 0) {
+    stop("Could not replace ", folder, ". Is one of its files open?", call. = FALSE)
+  }
+  dir.create(folder, recursive = TRUE)
+
+  main = paste0(basename(folder), ".", homework$extension)
+  texts = c(stats::setNames(list(document$lines), main), document$documents)
+  for (path in names(texts)) {
+    to = file.path(folder, path)
+    dir.create(dirname(to), showWarnings = FALSE, recursive = TRUE)
+    writeLines(enc2utf8(texts[[path]]), to, useBytes = TRUE)
+  }
+
+  for (path in document$copy) {
+    to = file.path(folder, path)
+    dir.create(dirname(to), showWarnings = FALSE, recursive = TRUE)
+    if (!file.copy(file.path(homework$dir, path), to, copy.date = TRUE)) {
+      stop("Could not copy ", path, " to ", folder, ".", call. = FALSE)
+    }
+  }
+
+  file.path(folder, main)
+}
+
+# Say what happened to the files. Everything that was copied is listed, so that
+# nothing private gets away unseen.
+report_files = function(document, type) {
+  copied = c(document$copy, names(document$documents))
+  if (length(copied) > 0) {
+    message("  Copied: ", paste(copied, collapse = ", "))
+  }
+  if (length(document$held_back) > 0) {
+    message("  Held back: ", paste(document$held_back, collapse = ", "),
+            ". Rename a file if students may have it.")
+  }
+  if (length(document$left_out) > 0) {
+    # `include_files` adds a file to every document, so it is the wrong advice for
+    # one that students should not get
+    advice = switch(
+      type,
+      assign = "Use `include_files` to add files.",
+      soln = "A file is added when a solution chunk mentions it.",
+      rubric = "A file is added when a rubric chunk mentions it."
     )
+    message("  Left out: ", shorten(document$left_out), ". ", advice)
   }
-
-  if (soln_file) {
-    generate_hw_pkg(
-      x = input_lines,
-      remove_indexes = c(asis_indexes, direction_regions_range),
-      name = hw_name,
-      type = "soln",
-      output_dir = output_dir,
-      output_format = output_format,
-      render_files = render_files,
-      zip_files = zip_files,
-      hw_directory = hw_directory,
-      file_dependencies = hw_dependency_files
-    )
+  for (folder in document$folders) {
+    message("  Check the folder ", folder, ". The document reads from it, but not ",
+            "all of its files were copied.")
   }
+}
 
+shorten = function(files, max = 10) {
+  more = length(files) - max
+  paste0(
+    paste(files[seq_len(min(length(files), max))], collapse = ", "),
+    if (more > 0) paste0(", and ", more, " more")
+  )
 }

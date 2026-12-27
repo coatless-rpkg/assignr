@@ -3,10 +3,11 @@
 \docType{package}
 \name{assignr-package}
 \alias{assignr-package}
-\alias{_PACKAGE}
-\title{assignr: Create Homework Assignments and Solutions using 'RMarkdown'}
+\title{assignr: Create Homework Assignments and Solutions from One File}
 \description{
-Writing homework assignments for students in the age of 'RMarkdown' necessitates the creation of two separate documents -- assign.Rmd and soln.Rmd. The goal of assignr is to create one document main.Rmd that can be broken apart into the above two documents. Thus, there is no longer a need to copy and paste between the assign and the soln documents as all of the contents are together in one file.
+\if{html}{\figure{logo.svg}{options: style='float: right' alt='logo' width='120'}}
+
+Write a homework once, with its solutions and grading notes in the same 'R Markdown' or 'Quarto' file. Tags on the code chunks decide which parts students get, which parts are in the solutions, and which parts only graders see. From that one file, the package writes a separate document for each of them, renders it, and packs it in a zip file with the data and images that it needs. There is no need to copy and paste between an assignment and its solutions.
 }
 \seealso{
 Useful links:
@@ -22,6 +23,7 @@ Useful links:
 
 Authors:
 \itemize{
+  \item James Balamuta \email{balamut2@illinois.edu} [copyright holder]
   \item David Dalpiaz \email{dalpiaz2@illinois.edu} [copyright holder]
 }
 

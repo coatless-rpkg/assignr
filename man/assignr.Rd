@@ -2,7 +2,7 @@
 % Please edit documentation in R/assignr.R
 \name{assignr}
 \alias{assignr}
-\title{Create Homework and Assignment Materials}
+\title{Build the documents for a homework}
 \usage{
 assignr(
   file,
@@ -11,77 +11,110 @@ assignr(
   assign_file = TRUE,
   soln_file = TRUE,
   zip_files = TRUE,
-  render_files = TRUE
+  render_files = TRUE,
+  rubric_file = TRUE,
+  include_files = NULL
 )
 }
 \arguments{
-\item{file}{Input \code{.Rmd} file with \code{-main.Rmd} in the filename.}
+\item{file}{The homework: an R Markdown or Quarto file with a name that ends
+in \code{-main.Rmd} or \code{-main.qmd}.}
 
-\item{output_dir}{Output directory. Defaults to name of prefix of filename.}
+\item{output_dir}{The folder to write to. The default is a folder in the
+working directory with the name of the homework, so \code{hw00-main.Rmd} is
+written to \code{hw00}.}
 
-\item{output_format}{Output file type.  Any \code{\link[rmarkdown:render]{rmarkdown::render()}} output
-format should work.
-Defaults to generating both an HTML and PDF output with
-\code{c("html_document", "pdf_document")}.}
+\item{output_format}{The formats to render. Either kind of homework takes the
+names from R Markdown (\code{"html_document"}) and from Quarto (\code{"html"}). R
+Markdown homework takes any \code{output_format} of \code{\link[rmarkdown:render]{rmarkdown::render()}}.}
 
-\item{assign_file}{Generate Student Assignment Material. Default is \code{TRUE}.}
+\item{assign_file, soln_file, rubric_file}{Whether to build the assignment, the
+solution, and the rubric. A rubric is only built when a chunk has the
+\code{rubric} tag.}
 
-\item{soln_file}{Generate Solution Material. Default is \code{TRUE}.}
+\item{zip_files}{Whether to add a zip file to each folder.}
 
-\item{zip_files}{Create a zip file containing the relevant materials.
-Default is \code{TRUE}.}
+\item{render_files}{Whether to render the documents. With \code{FALSE}, only the
+\code{.Rmd} or \code{.qmd} files are written, which is much faster.}
 
-\item{render_files}{Create HTML and PDF output for each Rmd file.
-Default is \code{TRUE}.}
+\item{include_files}{Files and folders to copy into every document's folder,
+even though the document does not mention them, as paths from the folder of
+the homework. With \code{"."}, the whole folder is copied. Files that are named
+after answers have to be listed one by one.}
 }
 \value{
-The function will generate assignment files for students and
-solution keys for instructors.
+The path of the folder for each document, invisibly, as a character
+vector with the names \code{assign}, \code{soln}, and \code{rubric}.
 }
 \description{
-Transforms an RMarkdown file into two separate files: \code{filename-assign}
-and \code{filename-solutions}
+Write a homework once, with its solutions and grading notes in the same file.
+\code{assignr()} turns that file into the documents that students and graders get,
+renders them, and packs each one in a zip file with the data and images it
+needs.
 }
-\details{
-The \code{file} parameter \emph{must} have the suffix \code{-main.Rmd}. The reason for
-requiring this naming scheme is all work should be done in the "main"
-document. By enforcing the naming requirement, we are prevent work from
-being overridden.
-}
-\section{Folder structure}{
+\section{Tags}{
 
-If \code{output_dir} is specified, then it will be used as the parent
-for two folders: \verb{*-assign} and \verb{*-sol}, where \code{*} is given by the part
-preceeding \code{-main.Rmd}. Inside the folders, there will be \code{html}, \code{pdf},
-and \code{Rmd} documents alongside a \code{zip} a folder containing all of the
-documents.
+A tag is a chunk option that decides which documents a chunk is in. Text
+outside of chunks is in all of them.\tabular{lccc}{
+   \strong{Chunk option} \tab \strong{Assignment} \tab \strong{Solution} \tab \strong{Rubric} \cr
+   none \tab yes \tab yes \tab yes \cr
+   \code{directions = TRUE} \tab yes \tab no \tab no \cr
+   \code{solution = TRUE} \tab no \tab yes \tab yes \cr
+   \code{rubric = TRUE} \tab no \tab no \tab yes \cr
+}
+
+
+Tags work in the chunk header, as in \verb{\{r, solution = TRUE\}}, and on a line of
+their own at the top of a chunk, as in \verb{#| solution: true}. To tag text
+instead of code, put it in a chunk with the \code{asis} engine, such as
+\verb{\{asis, solution = TRUE\}}. The documents get the text without the chunk
+around it.
+
+No document keeps the tags themselves. A tag that is misspelled, or is not
+\code{TRUE} or \code{FALSE}, stops the build with its line number.
+}
+
+\section{Files}{
+
+Each document gets a folder of its own inside \code{output_dir}, such as
+\code{hw00-assign}, \code{hw00-soln}, and \code{hw00-rubric}. \strong{Building a homework again
+replaces these folders}, so make changes in the main file and not in them.
+
+Data, images, and other files are copied into the folder of a document when
+that document mentions their path, as in \code{read.csv("data/fuel.csv")}. A file
+that only the solution mentions does not reach students. A message lists what
+was copied and what was left out, and \code{include_files} adds files that are not
+mentioned.
+
+The name of a file counts too. Main files, and what is made from them, are
+never copied. Documents and code with a name such as \code{solutions.pdf} or
+\code{answers.R} are never copied into the assignment.
+
+Child documents (\code{.Rmd}, \code{.qmd}, \code{.md}, and \code{.txt} files) can have tags too,
+and get the same treatment as the main file. They have to be in the folder of
+the homework, or in a folder inside it.
 }
 
 \examples{
-# Obtain an example file
-hw00_file = get_example_filepath("hw00-main.Rmd")
+homework = get_example_filepath("hw00-main.Rmd")
+output = file.path(tempdir(), "hw00")
 
-if(interactive()) {
-    file.show(hw00_file)
-}
+# Write the assignment and the solution, without rendering them
+assignr(homework, output, render_files = FALSE)
+list.files(output, recursive = TRUE)
 
-# Generate both PDF and HTML outputs for assign and solution.
-assignr(hw00_file, "test")
+# This is what students get
+writeLines(readLines(file.path(output, "hw00-assign", "hw00-assign.Rmd")))
 
-# Generate only the assignment
-assignr(hw00_file, "assignment-set", soln_file = FALSE)
-
-# Generate only the solution
-assignr(hw00_file, "solution-set", assign_file = FALSE)
-
-# Create only HTML documents for both assignment and solution files.
-assignr(hw00_file, "test-html", output_format = "html_document")
+\dontshow{if (rmarkdown::pandoc_available("1.12.3")) withAutoprint(\{ # examplesIf}
+# Render the assignment as HTML only
+assignr(homework, output, "html_document", soln_file = FALSE)
 
 \dontshow{
-# Clean up generated directories
-unlink("test", recursive = TRUE)
-unlink("assignment-set", recursive = TRUE)
-unlink("solution-set", recursive = TRUE)
-unlink("test-html", recursive = TRUE)
+unlink(output, recursive = TRUE)
 }
+\dontshow{\}) # examplesIf}
+}
+\seealso{
+\code{\link[=get_example_filepath]{get_example_filepath()}} for homework to try this on.
 }

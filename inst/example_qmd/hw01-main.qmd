@@ -1,0 +1,67 @@
+---
+title: "Homework 1: Getting to campus"
+format:
+  html:
+    embed-resources: true
+  pdf: default
+---
+
+```{asis, directions = TRUE}
+Write your answers below each question. Submit this file together with the HTML
+file that you make from it.
+```
+
+The file `data/commute.csv` has the trip to campus of 36 students: the `mode` of
+travel, the distance in `miles`, and the time in `minutes`. The data are
+simulated.
+
+```{r}
+commute = read.csv("data/commute.csv")
+head(commute)
+```
+
+## Exercise 1
+
+Find the median travel time for each mode of travel.
+
+```{r, directions = TRUE}
+# Your code here
+```
+
+```{r, solution = TRUE}
+aggregate(minutes ~ mode, data = commute, FUN = median)
+```
+
+```{asis, rubric = TRUE}
+**2 points.** One for splitting the students by mode, one for using the median
+and not the mean.
+```
+
+## Exercise 2
+
+Plot travel time against distance. For which mode does an extra mile take the
+longest?
+
+```{r}
+#| directions: true
+# Your code here
+```
+
+```{r}
+#| solution: true
+#| fig-width: 6
+#| fig-height: 4
+commute$mode = factor(commute$mode)
+plot(minutes ~ miles, data = commute, col = mode, pch = 19,
+     xlab = "Distance (miles)", ylab = "Travel time (minutes)")
+legend("bottomright", legend = levels(commute$mode), col = 1:3, pch = 19)
+```
+
+```{asis, solution = TRUE}
+Walking. Its points climb the fastest, by almost 20 minutes for every mile.
+```
+
+```{asis, rubric = TRUE}
+**3 points.** Two for the plot, with labels on both axes. One for "walking" with
+a reason that comes from the plot.
+```

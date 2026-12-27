@@ -9,3 +9,8 @@
 ^_pkgdown\.yml$
 ^docs$
 ^pkgdown$
+^tools$
+^\.quarto$
+^vignettes/\.quarto$
+^vignettes/.*_files$
+^vignettes/.*\.html$

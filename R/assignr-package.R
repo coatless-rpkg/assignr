@@ -1,4 +1,3 @@
-#' @aliases assignr-package
 #' @keywords internal
 "_PACKAGE"
 

@@ -3,3 +3,7 @@
 .RData
 .Ruserdata
 docs
+.quarto
+**/*.quarto_ipynb
+vignettes/*.html
+vignettes/*_files

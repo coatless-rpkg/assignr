@@ -1,0 +1,32 @@
+// Headings use the lettering of the logo. Its default digits are small, which
+// makes a version such as 0.1.0 hard to read.
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 700;
+  font-variant-numeric: lining-nums;
+}
+
+// Names such as hw01-main.Rmd stay on one line
+@include media-breakpoint-up(md) {
+  p code, li code {
+    white-space: nowrap;
+  }
+}
+
+// Diagrams stay readable on phones, where they scroll sideways
+.diagram {
+  min-width: 40rem;
+}
+
+p:has(.diagram) {
+  overflow-x: auto;
+}
+
+// The site has its own logo, next to the one that the README shows on GitHub
+.page-header h1 picture {
+  display: none;
+}
+
+// Code blocks take the color of the diagrams instead of the grey of their theme
+[data-bs-theme="dark"] main pre {
+  background-color: #182338;
+}
